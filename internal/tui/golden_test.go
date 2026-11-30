@@ -20,7 +20,7 @@ var update = flag.Bool("update", false, "rewrite the golden files in testdata/go
 const goldenBase int64 = 1_700_000_000 - (1_700_000_000 % (4 * theme.PhaseSeconds))
 
 // goldenGame builds a fully deterministic game. A fresh save is created with a
-// random RNG seed and the fixture clock is time.Now(), so the snapshot is
+// random RNG seed and the fixture clock is testNow, so the snapshot is
 // replaced wholesale with a known state — goldens must not depend on when the
 // suite happens to run.
 func goldenGame(t *testing.T, w, h int) *Game {

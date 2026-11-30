@@ -22,7 +22,7 @@ import (
 func contractSave(t *testing.T, mutate func(st *sim.State)) (*Game, int64) {
 	t.Helper()
 	f := newFixture(t)
-	now := time.Now().Unix()
+	now := testNow
 	seed := f.attach(t, now)
 	seed.Session.Detach()
 	st := sim.New(f.content, 1, now)
@@ -139,7 +139,7 @@ func TestBoardAnimationStartsOnlyOneTickChain(t *testing.T) {
 		t.Fatal("a running board animation must not start a second tick chain")
 	}
 	g.scr = scrFarm
-	m, cmd := g.Update(boardAnimMsg(time.Now()))
+	m, cmd := g.Update(boardAnimMsg(time.Unix(testNow, 0)))
 	g = m.(*Game)
 	if cmd != nil || g.boardAnimRunning {
 		t.Fatal("animation chain should stop when Board is no longer visible")
@@ -277,7 +277,7 @@ func TestCollectingAScarecrowThatCompletesAContractOpensTheReward(t *testing.T) 
 
 func TestOfflineCompletionFollowsTheWelcomeBack(t *testing.T) {
 	f := newFixture(t)
-	now := time.Now().Unix()
+	now := testNow
 	res := f.attach(t, now)
 	t.Cleanup(res.Session.Detach)
 	res.Created = false
@@ -350,7 +350,7 @@ func TestContractRowHitboxesFollowTheWrappedIntro(t *testing.T) {
 
 func TestStatsShowsContractsOnlyOnceTheyMatter(t *testing.T) {
 	f := newFixture(t)
-	fresh := dismissIntro(t, f.newGame(t, time.Now().Unix()))
+	fresh := dismissIntro(t, f.newGame(t, testNow))
 	fresh.scr = scrStats
 	if strings.Contains(stripAnsi(view(fresh)), "Contracts:") {
 		t.Fatal("a new farm should not see the contract campaign in Stats")
