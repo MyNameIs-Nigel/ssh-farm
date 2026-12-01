@@ -3,7 +3,6 @@ package tui
 import (
 	"strings"
 	"testing"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -11,7 +10,7 @@ import (
 func configGame(t *testing.T) *Game {
 	t.Helper()
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)

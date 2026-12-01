@@ -3,14 +3,13 @@ package tui
 import (
 	"strings"
 	"testing"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 )
 
 func TestMouseClickSelectsNavTab(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -46,7 +45,7 @@ func TestMouseClickSelectsNavTab(t *testing.T) {
 
 func TestMouseActivityResetsIdleTimer(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g.idleTimeout = 60
 	g.now = base
@@ -60,7 +59,7 @@ func TestMouseActivityResetsIdleTimer(t *testing.T) {
 
 func TestDoubleClickTimingWindow(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g.lastClickID = "plot:0"
@@ -74,7 +73,7 @@ func TestDoubleClickTimingWindow(t *testing.T) {
 
 func TestHitboxesEmptyOnTinyTerminal(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = resize(t, g, 20, 6)
 	g.registerHitboxes()
@@ -85,7 +84,7 @@ func TestHitboxesEmptyOnTinyTerminal(t *testing.T) {
 
 func TestOverlayBackgroundDismissHitbox(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g.overlay = ovPicker
@@ -115,7 +114,7 @@ func TestOverlayBackgroundDismissHitbox(t *testing.T) {
 // the visible tabs, so clicking a tab did nothing.
 func TestNavTabRowMatchesRenderedText(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -148,7 +147,7 @@ func TestNavTabRowMatchesRenderedText(t *testing.T) {
 // actually renders (not just at a self-referential layout coordinate).
 func TestOverlayCloseButtonDismissesMenu(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -185,7 +184,7 @@ func TestOverlayCloseButtonDismissesMenu(t *testing.T) {
 // acknowledge the warning and close it, not just redisplay it.
 func TestReplantWarningClickDismissesAndArms(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)

@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/mynameis-nigel/ssh-farm/internal/content"
 	"github.com/mynameis-nigel/ssh-farm/internal/sim"
@@ -37,7 +36,7 @@ func TestGateTextNamesEveryCondition(t *testing.T) {
 // naming the Greenhouse it still needs on top of the rebirth.
 func TestRebirthScreenPreviewsGoldengrain(t *testing.T) {
 	f := newFixtureFrom(t, "")
-	base := time.Now().Unix()
+	base := testNow
 
 	res := f.attach(t, base)
 	res.Session.Detach()

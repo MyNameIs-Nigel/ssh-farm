@@ -26,18 +26,18 @@ func marketGame(t *testing.T, c *content.Content) *Game {
 	t.Cleanup(func() { _ = st.Close() })
 	mgr := game.NewManager(st, c, applog.New("error", "text"), time.Hour, game.PolicyTakeover)
 	id := identity.SessionIdentity{Kind: identity.Keyed, Fingerprint: "SHA256:markethit", Slot: "farm"}
-	res, err := mgr.Attach(context.Background(), id, "k", time.Now().Unix(), nil)
+	res, err := mgr.Attach(context.Background(), id, "k", testNow, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(res.Session.Detach)
-	g := NewGame(id, res, c, leaderboard.New(st, 15*time.Second, 0, 0, time.Now), 100, 38, time.Now().Unix(), 0)
+	g := NewGame(id, res, c, leaderboard.New(st, 15*time.Second, 0, 0, testClock), 100, 38, testNow, 0)
 	return dismissIntro(t, g)
 }
 
 func marketScreen(t *testing.T, g *Game) *Game {
 	t.Helper()
-	g, _ = tick(t, g, time.Now().Unix())
+	g, _ = tick(t, g, testNow)
 	g = resize(t, g, 100, 38)
 	g.scr = scrMarket
 	view(g)
@@ -84,7 +84,7 @@ func marketLineRow(t *testing.T, g *Game, match func(marketLine) bool) int {
 // by section headers or blank separators.
 func TestMarketRowHitboxesMatchRenderedText(t *testing.T) {
 	f := newFixture(t)
-	g := marketScreen(t, dismissIntro(t, f.newGame(t, time.Now().Unix())))
+	g := marketScreen(t, dismissIntro(t, f.newGame(t, testNow)))
 
 	for _, want := range []struct {
 		name string
@@ -110,7 +110,7 @@ func TestMarketRowHitboxesMatchRenderedText(t *testing.T) {
 // where two-row hitboxes spilled onto blank separator lines and section headers.
 func TestMarketBlankLineBetweenSectionsHasNoHitbox(t *testing.T) {
 	f := newFixture(t)
-	g := marketScreen(t, dismissIntro(t, f.newGame(t, time.Now().Unix())))
+	g := marketScreen(t, dismissIntro(t, f.newGame(t, testNow)))
 
 	blankRow := marketLineRow(t, g, func(l marketLine) bool {
 		return l.idx == noMarketItem && l.text == ""
@@ -168,7 +168,7 @@ func TestMarketClickMerchantScaleNotFertilizer(t *testing.T) {
 // truth for both rendering and hitbox registration.
 func TestMarketLinesMatchViewOutput(t *testing.T) {
 	f := newFixture(t)
-	g := marketScreen(t, dismissIntro(t, f.newGame(t, time.Now().Unix())))
+	g := marketScreen(t, dismissIntro(t, f.newGame(t, testNow)))
 
 	parts := make([]string, len(g.marketLines()))
 	for i, l := range g.marketLines() {
@@ -184,7 +184,7 @@ func TestMarketLinesMatchViewOutput(t *testing.T) {
 // never accidentally inherit idx=0 from Go's zero value.
 func TestMarketHitboxesOnlyOnSelectableRows(t *testing.T) {
 	f := newFixture(t)
-	g := marketScreen(t, dismissIntro(t, f.newGame(t, time.Now().Unix())))
+	g := marketScreen(t, dismissIntro(t, f.newGame(t, testNow)))
 
 	selectable := map[int]bool{}
 	for _, l := range g.marketLines() {

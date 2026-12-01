@@ -45,7 +45,7 @@ func (f *fakeBoardSource) callCount() int {
 }
 
 func boardRow(fp, name string, coins int64) store.LeaderboardRow {
-	return store.LeaderboardRow{Fingerprint: fp, Slot: "farm", Coins: coins, FarmName: name, UpdatedAt: time.Now().Unix()}
+	return store.LeaderboardRow{Fingerprint: fp, Slot: "farm", Coins: coins, FarmName: name, UpdatedAt: testNow}
 }
 
 // boardRowWithRebirths is boardRow plus an explicit rebirth count, for the
@@ -73,7 +73,7 @@ func (f *fixture) newBoardGame(t *testing.T, now int64, src leaderboard.Source, 
 
 func TestBoardEntryTriggersOneGetAndShowsRank(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{
 		boardRow(f.id.Fingerprint, "TOP FARM", 500),
 		boardRow("SHA256:other", "OTHER FARM", 100),
@@ -98,7 +98,7 @@ func TestBoardEntryTriggersOneGetAndShowsRank(t *testing.T) {
 // count must render on the board next to its coin total.
 func TestBoardShowsRebirthCountAlongsideCoins(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{
 		boardRowWithRebirths(f.id.Fingerprint, "TOP FARM", 500, 12),
 		boardRowWithRebirths("SHA256:other", "OTHER FARM", 100, 0),
@@ -144,7 +144,7 @@ func TestBoardRowLineKeepsRebirthCountSeparatedFromCoins(t *testing.T) {
 
 func TestBoardRankedInTopTenShowsAllRowsNoWindow(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{
 		boardRow("SHA256:a", "ALPHA", 500),
 		boardRow("SHA256:b", "BRAVO", 400),
@@ -172,7 +172,7 @@ func TestBoardRankedInTopTenShowsAllRowsNoWindow(t *testing.T) {
 // with no divider — including a viewer outside the old "top 10".
 func TestBoardShortListShowsEveryoneWithNoDivider(t *testing.T) {
 	f := newFixture(t)
-	g := f.newBoardGame(t, time.Now().Unix(), boardOfN(f, 15, 13), 0, 0)
+	g := f.newBoardGame(t, testNow, boardOfN(f, 15, 13), 0, 0)
 	g = press(t, g, "7")
 
 	out := view(g)
@@ -197,7 +197,7 @@ func TestBoardShortListShowsEveryoneWithNoDivider(t *testing.T) {
 
 func TestBoardUnrankedShowsCallout(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{
 		boardRow("SHA256:a", "ALPHA", 500),
 		boardRow(f.id.Fingerprint, "", 0), // never earned a coin yet
@@ -213,7 +213,7 @@ func TestBoardUnrankedShowsCallout(t *testing.T) {
 
 func TestBoardTieHeavyHighlightsYouExactlyOnce(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{
 		boardRow("SHA256:a", "AAA", 100),
 		boardRow("SHA256:b", "BBB", 100),
@@ -234,7 +234,7 @@ func TestBoardTieHeavyHighlightsYouExactlyOnce(t *testing.T) {
 
 func TestBoardErrorStateRendersUnavailable(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{err: errors.New("db unreachable")}
 	g := f.newBoardGame(t, base, src, 0, 0)
 	g = press(t, g, "7")
@@ -247,7 +247,7 @@ func TestBoardErrorStateRendersUnavailable(t *testing.T) {
 
 func TestBoardTickRefreshHonorsFifteenSecondWindow(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{boardRow(f.id.Fingerprint, "AAA", 100)}}
 	g := f.newBoardGame(t, base, src, 0, 0)
 
@@ -271,7 +271,7 @@ func TestBoardTickRefreshHonorsFifteenSecondWindow(t *testing.T) {
 
 func TestBoardRenameOpensFromKeyAndClick(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{boardRow(f.id.Fingerprint, "AAA", 100)}}
 	g := f.newBoardGame(t, base, src, 0, 0)
 	g = press(t, g, "7")
@@ -315,7 +315,7 @@ func TestBoardRenameOpensFromKeyAndClick(t *testing.T) {
 // call-count assertion.
 func TestBoardRefreshFromKeyAndClick(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{boardRow(f.id.Fingerprint, "AAA", 100)}}
 	eng := leaderboard.New(src, 0, 0, 0, func() time.Time { return time.Unix(base, 0) })
 	res := f.attach(t, base)
@@ -357,7 +357,7 @@ func TestBoardRefreshBypassesEngineTTL(t *testing.T) {
 	for _, via := range []string{"key", "click"} {
 		t.Run(via, func(t *testing.T) {
 			f := newFixture(t)
-			base := time.Now().Unix()
+			base := testNow
 			src := &fakeBoardSource{rows: []store.LeaderboardRow{boardRow(f.id.Fingerprint, "AAA", 100)}}
 			clock := base
 			eng := leaderboard.New(src, 15*time.Second, 0, 0, func() time.Time { return time.Unix(clock, 0) })
@@ -453,7 +453,7 @@ func frameRanks(g *Game) []int {
 func boardWith(t *testing.T, n, youRank int) *Game {
 	t.Helper()
 	f := newFixture(t)
-	g := f.newBoardGame(t, time.Now().Unix(), boardOfN(f, n, youRank), 0, 0)
+	g := f.newBoardGame(t, testNow, boardOfN(f, n, youRank), 0, 0)
 	g = resize(t, g, 100, 24)
 	return press(t, g, "7")
 }
@@ -600,7 +600,7 @@ func TestBoardPagingKeysMoveByAViewport(t *testing.T) {
 // The footer should only promise scrolling when there is more list than room.
 func TestBoardScrollHintOnlyWhenThereIsSomethingToScroll(t *testing.T) {
 	f := newFixture(t)
-	g := f.newBoardGame(t, time.Now().Unix(), boardOfN(f, 8, 3), 0, 0)
+	g := f.newBoardGame(t, testNow, boardOfN(f, 8, 3), 0, 0)
 	g = press(t, g, "7")
 	if out := view(g); strings.Contains(out, "scroll") {
 		t.Fatalf("8 farms fit; no scroll hint expected, got:\n%s", out)
@@ -671,7 +671,7 @@ func TestBoardWaveAnimatesOnlyWhenOnScreen(t *testing.T) {
 
 func TestBoardWheelScrollsWithoutLosingHeader(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	letters := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 	var rows []store.LeaderboardRow
 	for i, l := range letters {
@@ -717,7 +717,7 @@ func TestBoardWheelScrollsWithoutLosingHeader(t *testing.T) {
 
 func TestBoardHitboxesForTabRenameRefresh(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{boardRow(f.id.Fingerprint, "AAA", 100)}}
 	g := f.newBoardGame(t, base, src, 0, 0)
 	g = press(t, g, "7")
@@ -738,7 +738,7 @@ func TestBoardHitboxesForTabRenameRefresh(t *testing.T) {
 
 func TestBoardEscReturnsToFarm(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	src := &fakeBoardSource{rows: []store.LeaderboardRow{boardRow(f.id.Fingerprint, "AAA", 100)}}
 	g := f.newBoardGame(t, base, src, 0, 0)
 	g = press(t, g, "7", "esc")

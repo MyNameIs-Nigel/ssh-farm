@@ -3,7 +3,6 @@ package tui
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"charm.land/lipgloss/v2"
 
@@ -26,7 +25,7 @@ func startEvent(t *testing.T, g *Game, id string, startedAt, endsAt int64) *Game
 func eventGame(t *testing.T) (*Game, int64) {
 	t.Helper()
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)

@@ -19,6 +19,20 @@ import (
 	"github.com/mynameis-nigel/ssh-farm/internal/version"
 )
 
+// testNow is the clock every fixture-built game runs at. It is fixed rather
+// than time.Now() because the TUI answers to the calendar: from Nov 25 to
+// Dec 25 crows are drawn as robins and a sky row appears at night, and all
+// of October reskins the farm for Halloween. A suite on the wall clock passes
+// in November and fails a few weeks later with no commit in between, which is
+// exactly what the nightly flake hunt caught on 2026-11-30.
+//
+// 2026-06-15, off-season, at the start of PhaseDay. Tests that want a festival
+// build their own instant with time.Date.
+const testNow int64 = 1_781_525_160
+
+// testClock is testNow as a clock function, for engines that take one.
+func testClock() time.Time { return time.Unix(testNow, 0) }
+
 type fixture struct {
 	mgr     *game.Manager
 	content *content.Content
@@ -49,7 +63,7 @@ func newFixtureFrom(t *testing.T, contentDir string) *fixture {
 		content: c,
 		id:      identity.SessionIdentity{Kind: identity.Keyed, Fingerprint: "SHA256:tuitest", Slot: "farm"},
 		st:      st,
-		board:   leaderboard.New(st, 15*time.Second, 0, 0, time.Now),
+		board:   leaderboard.New(st, 15*time.Second, 0, 0, testClock),
 	}
 }
 
@@ -121,7 +135,7 @@ func view(g *Game) string { return g.View().Content }
 
 func TestOnboardingThenPlantAndHarvest(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	if _, err := g.sess.SetFlavor(base, false); err != nil { // deterministic payouts
 		t.Fatal(err)
@@ -174,7 +188,7 @@ func TestOnboardingThenPlantAndHarvest(t *testing.T) {
 
 func TestPlantPickerStartsAtLastPlantedCrop(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := dismissIntro(t, f.newGame(t, base))
 
 	// Pumpkin is the second initially available crop in this fixture. The sim
@@ -195,7 +209,7 @@ func TestPlantPickerStartsAtLastPlantedCrop(t *testing.T) {
 
 func TestReplantWarningGatesFirstUseThenReplants(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -234,7 +248,7 @@ func TestReplantWarningGatesFirstUseThenReplants(t *testing.T) {
 
 func TestConfigScreenTogglesSettings(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -271,7 +285,7 @@ func TestConfigScreenTogglesSettings(t *testing.T) {
 
 func TestScreenNavigationAndHelp(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -320,7 +334,7 @@ func TestScreenNavigationAndHelp(t *testing.T) {
 
 func TestHelpGameplayPage(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -354,7 +368,7 @@ func TestHelpGameplayPage(t *testing.T) {
 
 func TestHelpShowsGameVersion(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -372,7 +386,7 @@ func TestHelpShowsGameVersion(t *testing.T) {
 
 func TestResizeRelayoutsAndTinyTerminalDegrades(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -398,7 +412,7 @@ func TestResizeRelayoutsAndTinyTerminalDegrades(t *testing.T) {
 
 func TestUnaffordableActionsAreExplained(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -415,7 +429,7 @@ func TestUnaffordableActionsAreExplained(t *testing.T) {
 
 func TestAwaySummaryOnReturn(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 
 	res := f.attach(t, base)
 	if _, _, err := res.Session.Plant(base, 0, "turnip"); err != nil {
@@ -441,7 +455,7 @@ func TestAwaySummaryOnReturn(t *testing.T) {
 
 func TestRebirthPreviewConfirmAndReset(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 
 	// Seed a mature run directly in the store: 250k earned this run.
 	res := f.attach(t, base)
@@ -491,7 +505,7 @@ func TestRebirthPreviewConfirmAndReset(t *testing.T) {
 
 func TestKickedOverlayThenQuit(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -513,7 +527,7 @@ func TestKickedOverlayThenQuit(t *testing.T) {
 
 func TestHostileSlotNameIsEscapedInView(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	res := f.attach(t, base)
 	t.Cleanup(res.Session.Detach)
 
@@ -529,7 +543,7 @@ func TestHostileSlotNameIsEscapedInView(t *testing.T) {
 
 func TestIdleSessionGetsTuckedIn(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	res := f.attach(t, base)
 	t.Cleanup(res.Session.Detach)
 	g := NewGame(f.id, res, f.content, f.board, 100, 35, base, 60)

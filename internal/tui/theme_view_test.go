@@ -3,7 +3,6 @@ package tui
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"charm.land/lipgloss/v2"
 
@@ -53,7 +52,7 @@ func cellsWithoutBackground(line string) int {
 // as bars of dark and bars of the user's own terminal colour.
 func TestEveryRenderedCellHasABackground(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
@@ -73,7 +72,7 @@ func TestEveryRenderedCellHasABackground(t *testing.T) {
 
 func TestEveryOverlayRendersOnABackground(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g, _ = tick(t, g, base)
 	g = resize(t, g, canvasMaxWidth, canvasMaxHeight)
@@ -94,7 +93,7 @@ func TestEveryOverlayRendersOnABackground(t *testing.T) {
 // place that renders unstyled on white.
 func TestTinyTerminalGuardIsAlsoPainted(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := resize(t, f.newGame(t, base), 20, 6)
 	for i, line := range strings.Split(view(g), "\n") {
 		if n := cellsWithoutBackground(line); n > 0 {
@@ -108,7 +107,7 @@ func TestTinyTerminalGuardIsAlsoPainted(t *testing.T) {
 // a path that forgets it renders differently from every other path.
 func TestViewSetsTerminalBackgroundOnEveryPath(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g, _ = tick(t, g, base)
 
@@ -188,7 +187,7 @@ func TestSolidSettingStopsTheBackgroundChanging(t *testing.T) {
 // unchanged. If this fails, expect assertFits and every hitbox test to fail too.
 func TestPaintDoesNotDisturbGeometry(t *testing.T) {
 	f := newFixture(t)
-	base := time.Now().Unix()
+	base := testNow
 	g := f.newGame(t, base)
 	g = dismissIntro(t, g)
 	g, _ = tick(t, g, base)
