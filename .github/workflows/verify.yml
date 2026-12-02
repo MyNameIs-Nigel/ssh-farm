@@ -47,6 +47,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -59,6 +61,11 @@ jobs:
 
       - name: Check shell scripts
         run: shellcheck entrypoint.sh scripts/ci/*.sh scripts/deploy/remote-deploy.sh scripts/restore-drill/*.sh
+
+      - name: Check the rollout script
+        # remote-deploy.sh is shared verbatim across the fleet and only ever
+        # runs on the production host; this is the only place it is exercised.
+        run: python3 scripts/deploy/test_deploy.py
 
       - name: Verify build-injected version
         run: go test -tags releasecheck -ldflags="-X github.com/mynameis-nigel/ssh-farm/internal/version.Version=2.4.3" ./internal/version ./internal/server ./internal/tui
@@ -101,6 +108,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # only-new-issues needs the merge base
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -128,6 +136,8 @@ jobs:
         os: ${{ fromJSON(inputs.os-matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -183,6 +193,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -211,6 +223,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -225,12 +239,14 @@ jobs:
         run: git diff --exit-code
 
   image:
-    name: container image
+    name: container smoke test
     if: inputs.build-image
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: build (no push)
         # The Dockerfile is production code. Building it only on main means
@@ -238,6 +254,15 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          push: false
+          platforms: linux/amd64
+          load: true
+          provenance: false
+          tags: ssh-farm:ci
+          build-args: |
+            VERSION=0.0.0-ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: smoke test
+        # The same boot check the release runs on its candidate digest, so a
+        # Dockerfile or entrypoint break shows up on the pull request.
+        run: scripts/ci/smoke-image.sh ssh-farm:ci 0.0.0-ci

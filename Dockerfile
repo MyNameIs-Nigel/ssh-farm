@@ -71,7 +71,12 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
 # is unchanged and enforced in docker-compose.yml.
 FROM alpine:3.24
 
-RUN apk add --no-cache ca-certificates && \
+# apk upgrade: the alpine tag is rebuilt on upstream's schedule, not ours, so
+# a fixed package (libcrypto3 3.5.9-r2, say) can sit unshipped for weeks
+# while the release scan fails on it. Upgrading here ships the fix with the
+# next build.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates && \
     addgroup -g 65532 nonroot && \
     adduser -D -H -u 65532 -G nonroot nonroot
 
