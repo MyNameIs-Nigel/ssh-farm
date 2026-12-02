@@ -141,26 +141,32 @@ This job has two steps. Find out which one failed.
   the `golang` image, see the comment at the top of `Dockerfile` for how that
   was handled last time.
 
-**trivy against the live tag** scans `ghcr.io/mynameis-nigel/ssh-farm:latest` —
-the image players are running — for fixable HIGH/CRITICAL findings. For each
-finding, work out which layer it comes from:
+**trivy against the production image** runs `scripts/ci/scan-published-images.sh`,
+which scans the digest recorded as `ghcr.io/mynameis-nigel/ssh-farm:production`
+(or `:latest` until a release has recorded one) — the image players are
+running — for fixable HIGH/CRITICAL findings, using the same
+`scripts/ci/scan-image.sh` the release gate uses. For each finding, work out
+which layer it comes from:
 
 - **A Go binary** (`ssh-farm`, `restore-check`): same as govulncheck above.
 - **litestream** (`usr/local/bin/litestream` or similar): bump the dependency
   in `build/litestream/go.mod` (`cd build/litestream && go get <module>@<fixed>
   && go mod tidy`). That is a build-only module; read its header comment and
   the litestream stage in `Dockerfile` first.
-- **An alpine package** (`apk`): bump the runtime base `FROM alpine:…` in
-  `Dockerfile` to the newest patch tag that ships the fixed package, and keep
+- **An alpine package** (`apk`): the runtime stage runs `apk upgrade`, so a
+  rebuild picks up any fix already published to the alpine repositories and
+  no file change is needed — say so in the PR and go straight to the release
+  checkbox. Only if the fix is not yet in the repositories for the current
+  branch, bump the runtime base `FROM alpine:…` in `Dockerfile`, and keep
   `scripts/restore-drill/Dockerfile`'s `FROM alpine:…` on the same tag.
 
 Rules for this category:
 
-- Fix by **bumping versions**. Do not add a `.trivyignore`, lower the
-  `--severity`, drop `--exit-code 1`, remove `--ignore-unfixed`, or mark the
-  step `continue-on-error`. Findings with no fixed version are already
-  excluded by `--ignore-unfixed`; if one still fails the job, explain it in
-  the PR instead of suppressing it.
+- Fix by **bumping versions**. Do not add a `.trivyignore`, change the
+  severity or fixed-version policy in `scripts/ci/scan-image.sh` (it is shared
+  verbatim across the fleet), or mark the step `continue-on-error`. Findings
+  with no fixed version are already reported without failing; if one still
+  fails the job, explain it in the PR instead of suppressing it.
 - Take the smallest bump that fixes the advisory (patch over minor). Never a
   new major version.
 - **Merging this PR does not make the nightly green.** Trivy scans the
@@ -170,7 +176,8 @@ Rules for this category:
 - If Docker is available, prove the fix against the image you actually built:
   ```bash
   docker build --platform linux/amd64 -t ssh-farm:nightly-fix .
-  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image \
+  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+    ghcr.io/aquasecurity/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb image \
     --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed ssh-farm:nightly-fix
   ```
   If Docker is not available, say in the PR that the image scan was not

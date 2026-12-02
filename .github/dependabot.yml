@@ -24,11 +24,10 @@ updates:
   # publishes a public image: a compromised action runs inside the job that
   # holds packages:write and the OIDC deploy role.
   #
-  # One pull request for the lot. Every merge to main is a production deploy
-  # (release.yml), and ungrouped these arrived five at a time — all touching
-  # ci.yml, so each merge rebased the rest and re-ran their CI — which made a
-  # week of action bumps five farm restarts. The default limit of five open
-  # pull requests also meant the rest of the queue waited behind them.
+  # One pull request for the lot. Ungrouped these arrived five at a time — all
+  # touching ci.yml, so each merge rebased the rest and re-ran their CI. The
+  # default limit of five open pull requests also meant the rest of the queue
+  # waited behind them.
   - package-ecosystem: github-actions
     directory: /
     schedule:
