@@ -75,7 +75,8 @@ Player data must survive the loss of the EC2 instance, its volumes, or the
 whole AZ. The fleet pattern (canonical:
 `../../ssh-arcadelobby/docs/06-fleet-data-durability.md`) is **Litestream**:
 the game container runs under `litestream replicate -exec`, streaming every
-SQLite write to a versioned S3 bucket within ~1s and auto-restoring on
+SQLite write to a versioned S3 bucket (within a minute for farm; see that
+doc's replication cadence) and auto-restoring on
 boot when the local DB is missing. ssh-farm is the first implementation;
 moonminer and the router adopt the same pattern.
 

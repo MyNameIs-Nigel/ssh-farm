@@ -15,8 +15,10 @@ set -eu
 cd "$(dirname "$0")"
 
 # Autosave interval (30s default, see internal/config) plus a generous sync
-# and drill-overhead buffer — see docs/06-fleet-data-durability.md's RPO
-# claim ("seconds" litestream lag + one autosave interval).
+# and drill-overhead buffer. This measures the mechanism at the drill's 1s
+# sync (see docker-compose.yml), not production's cadence, whose RPO is set in
+# entrypoint.sh — ../ssh-arcadelobby/docs/06-fleet-data-durability.md
+# § "Replication cadence".
 MAX_RPO_SECONDS="${MAX_RPO_SECONDS:-60}"
 
 KEYDIR="$(mktemp -d)"
@@ -61,7 +63,7 @@ ssh-keygen -t ed25519 -N "" -f "$KEYDIR/drill_key" -q -C "restore-drill"
 	-i "$KEYDIR/drill_key" -p 2222 drillplayer@127.0.0.1 >/dev/null 2>&1 || true
 
 echo "== waiting for the session's save to land =="
-sleep 2 # litestream's ~1s sync lag (docs/06) plus a buffer
+sleep 2 # the drill's 1s sync (docker-compose.yml overrides production's) plus a buffer
 
 echo "== killing the container without a graceful flush =="
 kill_ts=$(date +%s)

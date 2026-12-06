@@ -67,6 +67,16 @@ if [ -z "${LITESTREAM_REPLICA_URL:-}" ]; then
 	exec /app/ssh-farm
 fi
 
+# Upload cadence: the worst-case loss if the instance dies outright. A
+# graceful stop (deploy, restart) always flushes first, whatever this says.
+# Farm is the game people actually play, and it autosaves every 30s; a
+# minute is one or two autosaves of loss.
+# Cost is driven by litestream's background timers, not by this; see
+# etc/litestream.yml. The restore drills override this to 1s.
+: "${LITESTREAM_SYNC_INTERVAL:=1m}"
+export LITESTREAM_SYNC_INTERVAL
+echo "entrypoint: litestream uploads every $LITESTREAM_SYNC_INTERVAL"
+
 # -config defaults to /etc/litestream.yml, which resolves $FARM_DB_PATH and
 # $LITESTREAM_REPLICA_URL — the single source of truth for both this restore
 # and the replicate call below, so they can never point at different places.
