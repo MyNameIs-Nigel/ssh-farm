@@ -48,6 +48,11 @@ services:
       LITESTREAM_S3_ENDPOINT: http://minio:9000
       LITESTREAM_ACCESS_KEY_ID: drilluser
       LITESTREAM_SECRET_ACCESS_KEY: drillpassword
+      # Production uploads far less often (entrypoint.sh's default — up to 30m),
+      # and kill-drill.sh's RPO budget assumes litestream's ~1s. Overriding only
+      # the upload cadence keeps the drill exercising the shipped
+      # etc/litestream.yml and restore path while staying fast.
+      LITESTREAM_SYNC_INTERVAL: 1s
       # litestream 0.5+ auto-detects a host:port endpoint as MinIO and
       # enables path-style addressing; no force-path-style flag needed.
       # No host-key vars here any more: the entrypoint seeds its host key from a

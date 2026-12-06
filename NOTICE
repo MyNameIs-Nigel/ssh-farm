@@ -11,7 +11,7 @@ that is redistributed *inside the image*, rather than depended on as source.
 Litestream
 ----------
 
-  Version:  0.5.17  (pinned in build/litestream/go.mod)
+  Version:  0.5.19  (pinned in build/litestream/go.mod)
   Source:   https://github.com/benbjohnson/litestream
   Licence:  Apache License 2.0
             https://github.com/benbjohnson/litestream/blob/main/LICENSE
@@ -20,13 +20,13 @@ Used as the replication process that supervises the game binary. It is a
 separate program run as the container's supervising process, not linked into
 this program's code.
 
-Compiled from upstream source at v0.5.17 by the Dockerfile's litestream
+Compiled from upstream source at v0.5.19 by the Dockerfile's litestream
 stage, rather than copied from the prebuilt litestream/litestream image —
 see that stage for why. No source file is patched or vendored. What does
 differ from an upstream build: it is compiled with this repository's Go
-toolchain, and three transitive module dependencies are raised above the
-versions v0.5.17 pins, to versions carrying fixes for advisories the release
-scan fails on. Those three are named, with the advisory each answers, in
+toolchain, and two transitive module dependencies are raised above the
+versions v0.5.19 pins — go-jose, and lz4 (whose pinned release upstream
+retracted). Both are named, with the reason for each, in
 build/litestream/go.mod.
 
 Apache-2.0 section 4 requires this attribution to travel with the binary,
