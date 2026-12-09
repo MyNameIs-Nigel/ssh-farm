@@ -1,0 +1,21 @@
+{
+  "stills": [
+    {
+      "out": "docs/media/farm.png",
+      "ansi": "internal/tui/testdata/golden/farm-scarecrows.txt",
+      "size": "100x38",
+      "scale": 2
+    }
+  ],
+  "cards": [
+    {
+      "out": "docs/media/social-preview.png",
+      "screen": "docs/media/farm.png",
+      "title": "Idle Farmer",
+      "tagline": "A farming game you play over SSH. Your crops keep growing while you're away.",
+      "points": ["Plant, trade and buy land", "Rebirth for permanent upgrades", "Seasons, events and leaderboards"],
+      "accent": "#87d787",
+      "window": "ssh ssharcade.dev · IDLE FARMER"
+    }
+  ]
+}
