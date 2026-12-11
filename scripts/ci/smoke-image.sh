@@ -7,7 +7,7 @@
 set -eu
 image=${1:?Usage: smoke-image.sh IMAGE VERSION}
 version=${2:?Usage: smoke-image.sh IMAGE VERSION}
-container=$(docker run -d --platform linux/amd64 --read-only --tmpfs /tmp \
+container=$(docker run -d --platform "${IMAGE_PLATFORM:-linux/amd64}" --read-only --tmpfs /tmp \
   --cap-drop ALL --security-opt no-new-privileges "$image")
 trap '
   if [ "$?" -ne 0 ]; then docker logs "$container" >&2 || true; fi
