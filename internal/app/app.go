@@ -122,7 +122,7 @@ func run() int {
 	sig := <-done
 	logger.Info("shutdown signal received", "signal", sig.String())
 
-	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), 30*time.Second)
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancelShutdown()
 
 	if err := server.RunShutdownHooks(shutdownCtx); err != nil {

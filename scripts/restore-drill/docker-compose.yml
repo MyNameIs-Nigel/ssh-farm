@@ -13,8 +13,6 @@ services:
     environment:
       MINIO_ROOT_USER: drilluser
       MINIO_ROOT_PASSWORD: drillpassword
-    ports:
-      - "9000:9000"
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 2s

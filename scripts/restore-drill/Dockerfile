@@ -15,14 +15,19 @@ FROM builder AS mc-build
 RUN go install -trimpath -ldflags="-s -w" github.com/minio/mc@7394ce0dd2a80935aded936b09fa12cbb3cb8096
 
 FROM alpine:3.24 AS runtime
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates \
+    && addgroup -S drill && adduser -S -G drill drill
+ENV HOME=/home/drill
 
 FROM runtime AS mc
 COPY --from=mc-build /out/mc /usr/local/bin/mc
+USER drill
 ENTRYPOINT ["mc"]
 
 FROM runtime AS minio
 COPY --from=minio-build /out/minio /usr/local/bin/minio
 # The server healthcheck uses mc, just like the former upstream image.
 COPY --from=mc-build /out/mc /usr/local/bin/mc
+RUN mkdir /data && chown drill:drill /data
+USER drill
 ENTRYPOINT ["minio"]

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import math
 import os
 import re
 import sys
@@ -114,7 +115,7 @@ def main() -> int:
 
     lines = ["| package | coverage | floor | |", "| --- | ---: | ---: | :-- |"]
     for short, actual, floor, status in rows:
-        floor_cell = "—" if floor != floor else f"{floor:.1f}%"  # NaN check
+        floor_cell = "—" if math.isnan(floor) else f"{floor:.1f}%"
         mark = {"ok": "✅", "FAIL": "❌", "NO FLOOR": "⚠️"}[status]
         lines.append(f"| `{short}` | {actual:.1f}% | {floor_cell} | {mark} |")
     table = "\n".join(lines)
