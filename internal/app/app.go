@@ -122,6 +122,7 @@ func run() int {
 	sig := <-done
 	logger.Info("shutdown signal received", "signal", sig.String())
 
+	// Allow shutdown hooks to flush saves for the full grace period.
 	shutdownCtx, cancelShutdown := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancelShutdown()
 
