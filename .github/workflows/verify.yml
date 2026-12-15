@@ -60,12 +60,15 @@ jobs:
           "$RUNNER_TEMP/bin/actionlint"
 
       - name: Check shell scripts
-        run: shellcheck entrypoint.sh scripts/ci/*.sh scripts/deploy/remote-deploy.sh scripts/restore-drill/*.sh
+        run: shellcheck entrypoint.sh scripts/ci/*.sh scripts/deploy/*.sh scripts/restore-drill/*.sh
 
       - name: Check the rollout script
         # remote-deploy.sh is shared verbatim across the fleet and only ever
         # runs on the production host; this is the only place it is exercised.
-        run: python3 scripts/deploy/test_deploy.py
+        # remote-deploy-staging.sh is its no-rollback staging counterpart.
+        run: |
+          python3 scripts/deploy/test_deploy.py
+          python3 scripts/deploy/test_deploy_staging.py
 
       - name: Verify build-injected version
         run: go test -tags releasecheck -ldflags="-X github.com/mynameis-nigel/ssh-farm/internal/version.Version=2.4.3" ./internal/version ./internal/server ./internal/tui
@@ -280,3 +283,23 @@ jobs:
         # The same boot check the release runs on its candidate digest, so a
         # Dockerfile or entrypoint break shows up on the pull request.
         run: scripts/ci/smoke-image.sh ssh-farm:ci 0.0.0-ci
+      - name: build staging target (no push)
+        # The Dockerfile's `staging` target (no Litestream) is what the ARM64
+        # staging host runs; staging.yml publishes it after CI passes on main.
+        if: matrix.arch == 'arm64'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: staging
+          platforms: linux/arm64
+          load: true
+          provenance: false
+          tags: ssh-farm:staging-ci
+          build-args: |
+            VERSION=staging.0000000
+          cache-from: |
+            type=gha,scope=staging-arm64
+            type=gha,scope=image-arm64
+      - name: staging image check
+        if: matrix.arch == 'arm64'
+        run: scripts/ci/check-staging-image.sh ssh-farm:staging-ci staging.0000000
