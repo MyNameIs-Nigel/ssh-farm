@@ -22,6 +22,7 @@ import os
 import re
 import subprocess
 import sys
+from decimal import Decimal
 
 BLOCK = re.compile(r"^(?P<file>.+):(?P<sl>\d+)\.\d+,(?P<el>\d+)\.\d+ (?P<stmts>\d+) (?P<count>\d+)$")
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(?P<start>\d+)(?:,(?P<len>\d+))? @@")
@@ -33,7 +34,10 @@ def run(*args: str) -> str:
 
 def changed_lines(base: str) -> dict[str, set[int]]:
     """Repo-relative .go file -> set of line numbers added or modified."""
-    diff = run("git", "diff", "--unified=0", "--no-color", f"{base}...HEAD", "--", "*.go")
+    merge_base = run("git", "rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}").strip()
+    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", merge_base):
+        raise SystemExit("diff-coverage: could not resolve the base commit")
+    diff = run("git", "diff", "--unified=0", "--no-color", f"{merge_base}...HEAD", "--", "*.go")
     out: dict[str, set[int]] = collections.defaultdict(set)
     path: str | None = None
     for line in diff.splitlines():
@@ -73,7 +77,7 @@ def exempt_packages(floors: str) -> set[str]:
                 if not line:
                     continue
                 parts = line.split()
-                if len(parts) == 2 and parts[0] != "TOTAL" and float(parts[1]) == 0.0:
+                if len(parts) == 2 and parts[0] != "TOTAL" and Decimal(parts[1]).is_zero():
                     exempt.add(parts[0])
     except FileNotFoundError:
         pass

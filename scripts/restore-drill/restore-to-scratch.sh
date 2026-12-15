@@ -55,15 +55,11 @@ echo "== stopping farm (the S3 replica is now the only copy this script uses) ==
 docker compose kill farm >/dev/null
 docker compose rm -f farm >/dev/null
 
+# Reuse the drill service's replica configuration and image DB path. Only
+# the scratch output needs a per-run mount.
 echo "== restoring straight from the S3 replica into a scratch file, then verifying =="
 check_out="$(docker compose run --rm --entrypoint sh \
 	-v "$SCRATCH:/scratch" \
-	-e FARM_DB_PATH=/var/lib/farm/farm.db \
-	-e LITESTREAM_REPLICA_URL=s3://ssharcade-drill/farm/db \
-	-e LITESTREAM_S3_REGION=us-east-1 \
-	-e LITESTREAM_S3_ENDPOINT=http://minio:9000 \
-	-e LITESTREAM_ACCESS_KEY_ID=drilluser \
-	-e LITESTREAM_SECRET_ACCESS_KEY=drillpassword \
 	farm -c 'litestream restore -o /scratch/farm.db -if-replica-exists "$FARM_DB_PATH" && /app/restore-check -db /scratch/farm.db' 2>/dev/null)" || {
 	echo "FAIL: scratch restore/verify reported a problem:"
 	echo "$check_out"
